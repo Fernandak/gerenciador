@@ -13,15 +13,7 @@ Este projeto é uma aplicação de demonstração utilizando a arquitetura MVC (
 
 ## Configuração do Banco de Dados
 
-Certifique-se de que o PostgreSQL está instalado e em execução na sua máquina. Crie um banco de dados e configure as credenciais de acesso no arquivo `application.properties`.
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/nome_seu_banco_de_dados
-spring.datasource.username=seu_usuario
-spring.datasource.password=sua_senha
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
-spring.jpa.hibernate.ddl-auto=update
-```
+Configure o PostgreSQL em um ambiente isolado e forneça as variáveis `GERENCIADOR_DB_URL`, `GERENCIADOR_DB_USERNAME` e `GERENCIADOR_DB_PASSWORD` por meio do ambiente de execução ou de um gerenciador de segredos. Não registre valores reais no Git. A URL deve usar TLS quando necessário. Não há valor padrão para as credenciais.
 
 ## Inicialização do Projeto
 
@@ -41,11 +33,7 @@ git clone https://github.com/Fernandak/gerenciador.git
  
 2. Configure o banco de dados
 
-Atualize as credenciais de acesso ao banco de dados no arquivo 
-
-```
-src/main/resources/application.properties
-```
+Forneça as três variáveis descritas acima. Para testes, a aplicação utiliza H2 exclusivamente no escopo de teste, com valores sintéticos. O PostgreSQL continua sendo o banco de execução da aplicação.
 
 3. Compile e execute a aplicação
 Use o Maven para compilar e executar a aplicação:
@@ -73,3 +61,7 @@ Uma vez que a aplicação está em execução, você pode acessá-la através do
 
 > [!IMPORTANT]
 > Contribuições são bem vindas.
+
+## Segurança de configuração
+
+Caso algum material anteriormente versionado tenha sido utilizado, a pessoa responsável deve revogá-lo ou rotacioná-lo antes de executar a aplicação. O histórico Git não é reescrito. O diretório `target/` é gerado pelo Maven e não deve ser versionado. `mvn clean test` executa testes com banco H2 descartável; a validação de compatibilidade com PostgreSQL é uma atividade separada (GE-04/GE-07).
