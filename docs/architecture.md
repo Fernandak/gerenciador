@@ -20,3 +20,7 @@ flowchart LR
 - H2 smoke, MVC security and two disposable PostgreSQL tests are explicitly selected in CI, because Maven Surefire does not run *IT by default. Tests use synthetic data and an offline loopback-only namespace. CI results are recorded separately.
 - No new production database, credentials, deployment or automatic baseline. See [ADR 0001](adr/0001-versioned-database-schema.md), [MVC baseline](mvc-security-baseline.md) and [PostgreSQL integration](postgresql-integration.md).
 - Platform modernization and dependency audit are proposed in a separate revision; see [modernization](dependency-modernization.md). No claim that the current dependency graph is secure.
+
+## HTTP → PostgreSQL validation
+
+PostgreSqlHttpIT starts a real servlet server on a random loopback port and a disposable PostgreSQL instance. A JDK HTTP client uses rendered Thymeleaf CSRF tokens and session cookies; verifies rejected missing/invalid tokens and invalid inputs without persistence, then creates, reads, edits and deletes a synthetic customer against the migrated database. GET deletion is forbidden by the method mapping. No mock service, production data or public port. This validates the complete local MVC path but does not add authentication or authorization by identity. See exact-SHA CI for results.
