@@ -1,0 +1,36 @@
+name: Maven advisory inventory
+on:
+  pull_request:
+    branches: [master, 'fix/ge-*', 'test/ge-*', 'feat/ge-*']
+    paths:
+      - 'pom.xml'
+      - '.ci/audit-maven.py'
+      - 'docs/security/**'
+      - '.github/workflows/dependency-audit.yml'
+permissions:
+  contents: read
+jobs:
+  osv:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Resolve and query public dependency coordinates
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          tmp="$(mktemp -d)"
+          umask 077
+          mkdir -p "$tmp/home" "$tmp/repo"
+          env -i HOME="$tmp/home" JAVA_HOME="$JAVA_HOME" PATH="$PATH" LANG=C.UTF-8 MAVEN_OPTS="-Duser.home=$tmp/home" mvn -B -ntp -s .ci/maven-settings.xml "-Dmaven.repo.local=$tmp/repo" org.apache.maven.plugins:maven-dependency-plugin:3.9.0:tree "-DoutputFile=$tmp/dependencies.txt"
+          python3 .ci/audit-maven.py docs/security/baseline-maven.json "$tmp/dependencies.txt"

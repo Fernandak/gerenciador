@@ -1,11 +1,11 @@
 # Gerenciador de clientes
 
-Este projeto é uma aplicação de demonstração utilizando a arquitetura MVC (Model-View-Controller) com Spring Boot 3, Java 17 e PostgreSQL. A aplicação permite gerenciar um cadastro de clientes, com funcionalidades de adicionar, listar, editar e deletar clientes.
+Este projeto é uma aplicação de demonstração utilizando a arquitetura MVC (Model-View-Controller) com Spring Boot 4, Java 17 e PostgreSQL. A aplicação permite gerenciar um cadastro de clientes, com funcionalidades de adicionar, listar, editar e deletar clientes.
 
 ## Tecnologias Utilizadas
 
 - **Java 17**: Linguagem de programação utilizada para desenvolver a aplicação.
-- **Spring Boot 3**: Framework utilizado para simplificar o desenvolvimento de aplicações Java.
+- **Spring Boot 4**: Framework utilizado para simplificar o desenvolvimento de aplicações Java.
 - **Spring Data JPA**: Utilizado para interagir com o banco de dados.
 - **Thymeleaf**: Template engine para renderizar as views.
 - **PostgreSQL**: Banco de dados relacional utilizado para armazenar os dados.
@@ -74,3 +74,5 @@ See [ADR 0001](docs/adr/0001-versioned-database-schema.md) for Flyway adoption, 
 ## Segurança MVC e arquitetura (proposta)
 
 [Arquitetura e validação integrada](docs/architecture.md) · [Baseline MVC](docs/mvc-security-baseline.md). A interface continua anônima, sem autorização por identidade; não expor como serviço de produção.
+
+[Modernização e inventário de dependências](docs/dependency-modernization.md).

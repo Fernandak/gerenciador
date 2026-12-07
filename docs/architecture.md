@@ -19,4 +19,4 @@ flowchart LR
 - Security configuration is servlet-only to preserve the non-web PostgreSQL test contexts. No runtime security bypass is added to the browser UI.
 - H2 smoke, MVC security and two disposable PostgreSQL tests are explicitly selected in CI, because Maven Surefire does not run *IT by default. Tests use synthetic data and an offline loopback-only namespace. CI results are recorded separately.
 - No new production database, credentials, deployment or automatic baseline. See [ADR 0001](adr/0001-versioned-database-schema.md), [MVC baseline](mvc-security-baseline.md) and [PostgreSQL integration](postgresql-integration.md).
-- Platform modernization and dependency audit remain separate follow-up work; no claim that the current dependency graph is secure.
+- Platform modernization and dependency audit are proposed in a separate revision; see [modernization](dependency-modernization.md). No claim that the current dependency graph is secure.
