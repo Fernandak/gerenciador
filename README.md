@@ -56,7 +56,7 @@ Uma vez que a aplicação está em execução, você pode acessá-la através do
 - **Listar Clientes: http://localhost:8080/clientes**
 - **Adicionar Novo Cliente: http://localhost:8080/clientes/novo**
 - **Editar Cliente: http://localhost:8080/clientes/{id}/editar (substitua {id} pelo ID do cliente que deseja editar)**
-- **Deletar Cliente: http://localhost:8080/clientes/{id}/deletar (substitua {id} pelo ID do cliente que deseja deletar)**
+- **Deletar Cliente:** utilize o botão de exclusão da listagem, que envia POST com CSRF. GET não exclui registros.
 
 
 > [!IMPORTANT]
@@ -70,3 +70,7 @@ Caso algum material anteriormente versionado tenha sido utilizado, a pessoa resp
 ## Versioned database schema (proposed)
 
 See [ADR 0001](docs/adr/0001-versioned-database-schema.md) for Flyway adoption, existing-schema review and rollback. New databases are migrated before JPA validation; automatic baseline and clean are disabled. Existing databases require human-reviewed schema comparison and a verified backup before adoption.
+
+## Segurança MVC e arquitetura (proposta)
+
+[Arquitetura e validação integrada](docs/architecture.md) · [Baseline MVC](docs/mvc-security-baseline.md). A interface continua anônima, sem autorização por identidade; não expor como serviço de produção.

@@ -7,16 +7,17 @@ selected="$4"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d "${RUNNER_TEMP:-/tmp}/java-ci.XXXXXXXX")"
 umask 077
-mkdir -p "$tmp/home" "$tmp/repo"
-export MAVEN_OPTS="-Duser.home=$tmp/home"
+mkdir -p "$tmp/home" "$tmp/repo" "$tmp/jvm-tmp"
+export MAVEN_OPTS="-Duser.home=$tmp/home -Djava.io.tmpdir=$tmp/jvm-tmp"
 cd "$root/$module"
-args=(-B -ntp -s "$root/.ci/maven-settings.xml" "-Dmaven.repo.local=$tmp/repo")
+args=(-B -ntp -s "$root/.ci/maven-settings.xml" "-Dmaven.repo.local=$tmp/repo" "-DargLine=-Duser.home=$tmp/home -Djava.io.tmpdir=$tmp/jvm-tmp")
+clean_env=(env -i "HOME=$tmp/home" "JAVA_HOME=$JAVA_HOME" "PATH=$PATH" "MAVEN_OPTS=$MAVEN_OPTS" LANG=C.UTF-8)
 echo "Resolving dependencies and compiling without executing tests"
-mvn "${args[@]}" -DskipTests clean test
-mvn "${args[@]}" dependency:get "-Dartifact=org.apache.maven.surefire:surefire-junit-platform:$surefire"
-mvn "${args[@]}" dependency:get "-Dartifact=org.junit.platform:junit-platform-launcher:$launcher"
+"${clean_env[@]}" mvn "${args[@]}" -DskipTests clean test
+"${clean_env[@]}" mvn "${args[@]}" dependency:get "-Dartifact=org.apache.maven.surefire:surefire-junit-platform:$surefire"
+"${clean_env[@]}" mvn "${args[@]}" dependency:get "-Dartifact=org.junit.platform:junit-platform-launcher:$launcher"
 echo "Dependency inventory (not a vulnerability verdict)"
-mvn "${args[@]}" dependency:tree
+"${clean_env[@]}" mvn "${args[@]}" dependency:tree
 tests=(mvn "${args[@]}" -o clean test)
 if [[ "$selected" != all ]]; then tests+=("-Dtest=$selected"); fi
 clean_env=(env -i "HOME=$tmp/home" "JAVA_HOME=$JAVA_HOME" "PATH=$PATH" "MAVEN_OPTS=$MAVEN_OPTS" LANG=C.UTF-8)
