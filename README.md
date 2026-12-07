@@ -65,3 +65,8 @@ Uma vez que a aplicação está em execução, você pode acessá-la através do
 ## Segurança de configuração
 
 Caso algum material anteriormente versionado tenha sido utilizado, a pessoa responsável deve revogá-lo ou rotacioná-lo antes de executar a aplicação. O histórico Git não é reescrito. O diretório `target/` é gerado pelo Maven e não deve ser versionado. `mvn clean test` executa testes com banco H2 descartável; a validação de compatibilidade com PostgreSQL é uma atividade separada (GE-04/GE-07).
+
+
+## Versioned database schema (proposed)
+
+See [ADR 0001](docs/adr/0001-versioned-database-schema.md) for Flyway adoption, existing-schema review and rollback. New databases are migrated before JPA validation; automatic baseline and clean are disabled. Existing databases require human-reviewed schema comparison and a verified backup before adoption.

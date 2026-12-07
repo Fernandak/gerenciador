@@ -28,13 +28,19 @@ class PostgreSqlCrudIT {
                             "--spring.datasource.url=" + url,
                             "--spring.datasource.username=postgres",
                             "--spring.datasource.password=",
-                            "--spring.jpa.hibernate.ddl-auto=create-drop",
+                            "--spring.jpa.hibernate.ddl-auto=validate",
+                            "--spring.flyway.enabled=true",
                             "--spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect",
                             "--spring.config.location=classpath:/application.properties")) {
                 try (Connection connection = context.getBean(DataSource.class).getConnection()) {
                     assertEquals("PostgreSQL", connection.getMetaData().getDatabaseProductName());
                     assertEquals(url, connection.getMetaData().getURL());
                     assertTrue(connection.isValid(2));
+                    try (var statement = connection.createStatement();
+                         var rows = statement.executeQuery("SELECT count(*) FROM flyway_schema_history WHERE version = '1' AND success")) {
+                        assertTrue(rows.next());
+                        assertEquals(1, rows.getInt(1));
+                    }
                     System.out.println("Disposable database version: " + connection.getMetaData().getDatabaseProductVersion());
                 }
                 ClienteService service = context.getBean(ClienteService.class);
