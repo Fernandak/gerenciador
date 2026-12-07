@@ -1,11 +1,11 @@
 # Gerenciador de clientes
 
-Este projeto é uma aplicação de demonstração utilizando a arquitetura MVC (Model-View-Controller) com Spring Boot 3, Java 17 e PostgreSQL. A aplicação permite gerenciar um cadastro de clientes, com funcionalidades de adicionar, listar, editar e deletar clientes.
+Este projeto é uma aplicação de demonstração utilizando a arquitetura MVC (Model-View-Controller) com Spring Boot 4, Java 17 e PostgreSQL. A aplicação permite gerenciar um cadastro de clientes, com funcionalidades de adicionar, listar, editar e deletar clientes.
 
 ## Tecnologias Utilizadas
 
 - **Java 17**: Linguagem de programação utilizada para desenvolver a aplicação.
-- **Spring Boot 3**: Framework utilizado para simplificar o desenvolvimento de aplicações Java.
+- **Spring Boot 4**: Framework utilizado para simplificar o desenvolvimento de aplicações Java.
 - **Spring Data JPA**: Utilizado para interagir com o banco de dados.
 - **Thymeleaf**: Template engine para renderizar as views.
 - **PostgreSQL**: Banco de dados relacional utilizado para armazenar os dados.
@@ -13,15 +13,7 @@ Este projeto é uma aplicação de demonstração utilizando a arquitetura MVC (
 
 ## Configuração do Banco de Dados
 
-Certifique-se de que o PostgreSQL está instalado e em execução na sua máquina. Crie um banco de dados e configure as credenciais de acesso no arquivo `application.properties`.
-
-```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/nome_seu_banco_de_dados
-spring.datasource.username=seu_usuario
-spring.datasource.password=sua_senha
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
-spring.jpa.hibernate.ddl-auto=update
-```
+Configure o PostgreSQL em um ambiente isolado e forneça as variáveis `GERENCIADOR_DB_URL`, `GERENCIADOR_DB_USERNAME` e `GERENCIADOR_DB_PASSWORD` por meio do ambiente de execução ou de um gerenciador de segredos. Não registre valores reais no Git. A URL deve usar TLS quando necessário. Não há valor padrão para as credenciais.
 
 ## Inicialização do Projeto
 
@@ -41,11 +33,7 @@ git clone https://github.com/Fernandak/gerenciador.git
  
 2. Configure o banco de dados
 
-Atualize as credenciais de acesso ao banco de dados no arquivo 
-
-```
-src/main/resources/application.properties
-```
+Forneça as três variáveis descritas acima. Para testes, a aplicação utiliza H2 exclusivamente no escopo de teste, com valores sintéticos. O PostgreSQL continua sendo o banco de execução da aplicação.
 
 3. Compile e execute a aplicação
 Use o Maven para compilar e executar a aplicação:
@@ -68,8 +56,23 @@ Uma vez que a aplicação está em execução, você pode acessá-la através do
 - **Listar Clientes: http://localhost:8080/clientes**
 - **Adicionar Novo Cliente: http://localhost:8080/clientes/novo**
 - **Editar Cliente: http://localhost:8080/clientes/{id}/editar (substitua {id} pelo ID do cliente que deseja editar)**
-- **Deletar Cliente: http://localhost:8080/clientes/{id}/deletar (substitua {id} pelo ID do cliente que deseja deletar)**
+- **Deletar Cliente:** utilize o botão de exclusão da listagem, que envia POST com CSRF. GET não exclui registros.
 
 
 > [!IMPORTANT]
 > Contribuições são bem vindas.
+
+## Segurança de configuração
+
+Caso algum material anteriormente versionado tenha sido utilizado, a pessoa responsável deve revogá-lo ou rotacioná-lo antes de executar a aplicação. O histórico Git não é reescrito. O diretório `target/` é gerado pelo Maven e não deve ser versionado. `mvn clean test` executa testes com banco H2 descartável; a validação de compatibilidade com PostgreSQL é uma atividade separada (GE-04/GE-07).
+
+
+## Versioned database schema (proposed)
+
+See [ADR 0001](docs/adr/0001-versioned-database-schema.md) for Flyway adoption, existing-schema review and rollback. New databases are migrated before JPA validation; automatic baseline and clean are disabled. Existing databases require human-reviewed schema comparison and a verified backup before adoption.
+
+## Segurança MVC e arquitetura (proposta)
+
+[Arquitetura e validação integrada](docs/architecture.md) · [Baseline MVC](docs/mvc-security-baseline.md). A interface continua anônima, sem autorização por identidade; não expor como serviço de produção.
+
+[Modernização e inventário de dependências](docs/dependency-modernization.md).

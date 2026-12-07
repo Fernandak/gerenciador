@@ -18,7 +18,9 @@
 			<td th:text="${cliente.nome}">Nome</td>
 			<td th:text="${cliente.email}">Email</td>
 			<td><a th:href="@{/clientes/{id}/editar(id=${cliente.id})}">Editar</a>
-				<a th:href="@{/clientes/{id}/deletar(id=${cliente.id})}">Deletar</a>
+				<form th:action="@{/clientes/{id}/deletar(id=${cliente.id})}" method="post">
+					<button type="submit">Deletar</button>
+				</form>
 			</td>
 		</tr>
 	</table>
