@@ -55,4 +55,88 @@ class PostgreSqlMigrationIT {
             }
         }
     }
+
+    @Test
+    void logicalBackupRestoresMigratedSchemaRowsAndIdentity(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path temp) throws Exception {
+        // Two independent, disposable PostgreSQL instances. No configured or real database is used.
+        try (EmbeddedPostgres source = EmbeddedPostgres.builder()
+                    .setServerConfig("listen_addresses", "127.0.0.1").start();
+             EmbeddedPostgres restored = EmbeddedPostgres.builder()
+                    .setServerConfig("listen_addresses", "127.0.0.1").start()) {
+            String sourceUrl = "jdbc:postgresql://127.0.0.1:" + source.getPort() + "/postgres";
+            String restoredUrl = "jdbc:postgresql://127.0.0.1:" + restored.getPort() + "/postgres";
+            assertNotEquals(source.getPort(), restored.getPort());
+            Flyway.configure().dataSource(sourceUrl, "postgres", "")
+                    .baselineOnMigrate(false).cleanDisabled(true).load().migrate();
+            try (var connection = DriverManager.getConnection(sourceUrl, "postgres", "");
+                 var statement = connection.createStatement()) {
+                statement.executeUpdate("INSERT INTO cliente (nome, email) VALUES ('Backup fixture A', 'a@example.invalid'), ('Backup fixture B', 'b@example.invalid')");
+            }
+
+            var archive = temp.resolve("fixture.dump");
+            runTool(temp.resolve("dump.log"), "pg_dump", "--host=127.0.0.1",
+                    "--port=" + source.getPort(), "--username=postgres", "--no-password",
+                    "--format=custom", "--no-owner", "--no-privileges",
+                    "--file=" + archive, "postgres");
+            assertTrue(java.nio.file.Files.size(archive) > 0, "Backup archive is empty");
+            runTool(temp.resolve("restore.log"), "pg_restore", "--host=127.0.0.1",
+                    "--port=" + restored.getPort(), "--username=postgres", "--no-password",
+                    "--no-owner", "--no-privileges", "--exit-on-error",
+                    "--single-transaction", "--dbname=postgres", archive.toString());
+
+            Flyway.configure().dataSource(restoredUrl, "postgres", "")
+                    .baselineOnMigrate(false).cleanDisabled(true).load().validate();
+            try (var context = new SpringApplicationBuilder(GerenciadorApplication.class)
+                    .web(WebApplicationType.NONE)
+                    .run("--GERENCIADOR_DB_URL=" + restoredUrl,
+                            "--GERENCIADOR_DB_USERNAME=postgres",
+                            "--GERENCIADOR_DB_PASSWORD=",
+                            "--spring.config.location=classpath:/application.properties")) {
+                var service = context.getBean(ClienteService.class);
+                assertEquals(2, service.findAll().size());
+                assertEquals("a@example.invalid", service.findById(1L).orElseThrow().getEmail());
+                assertEquals("b@example.invalid", service.findById(2L).orElseThrow().getEmail());
+                Cliente next = new Cliente();
+                next.setNome("After restore");
+                next.setEmail("restored@example.invalid");
+                assertEquals(3L, service.save(next).getId());
+                assertEquals(3, service.findAll().size());
+            }
+            // The restored application must never modify the backup source.
+            try (var connection = DriverManager.getConnection(sourceUrl, "postgres", "");
+                 var statement = connection.createStatement();
+                 var rows = statement.executeQuery("SELECT count(*) FROM cliente")) {
+                assertTrue(rows.next());
+                assertEquals(2, rows.getInt(1));
+            }
+        }
+    }
+
+    private static void runTool(java.nio.file.Path log, String... command) throws Exception {
+        var builder = new ProcessBuilder(command).redirectErrorStream(true)
+                .redirectOutput(log.toFile());
+        // Prevent inherited libpq options from changing host, identity or connection behavior.
+        builder.environment().keySet().removeIf(key -> key.startsWith("PG"));
+        builder.environment().put("PGCONNECT_TIMEOUT", "5");
+        Process process = builder.start();
+        try {
+            if (!process.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                fail(command[0] + " timed out");
+            }
+            assertEquals(0, process.exitValue(), () -> command[0] + " failed: " +
+                    readToolLog(log));
+        } finally {
+            if (process.isAlive()) process.destroyForcibly();
+        }
+    }
+
+    private static String readToolLog(java.nio.file.Path log) {
+        try {
+            return java.nio.file.Files.readString(log);
+        } catch (java.io.IOException ex) {
+            return "Tool log unavailable";
+        }
+    }
 }
