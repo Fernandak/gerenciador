@@ -63,4 +63,52 @@ class PostgreSqlCrudIT {
             }
         }
     }
+
+    @Test
+    void applicationResolvesExternalDatabaseConfigurationWithoutDatasourceOverrides() throws Exception {
+        // Disposable PostgreSQL only. Its local trust authentication does not prove password enforcement.
+        try (EmbeddedPostgres postgres = EmbeddedPostgres.builder()
+                .setServerConfig("listen_addresses", "127.0.0.1").start()) {
+            String adminUrl = "jdbc:postgresql://127.0.0.1:" + postgres.getPort() + "/postgres";
+            String syntheticPassword = UUID.randomUUID().toString();
+            try (var admin = java.sql.DriverManager.getConnection(adminUrl, "postgres", "");
+                 var statement = admin.createStatement()) {
+                statement.execute("CREATE ROLE fixture_app LOGIN PASSWORD '" + syntheticPassword + "'");
+                statement.execute("CREATE DATABASE fixture_external OWNER fixture_app");
+            }
+            String applicationUrl = "jdbc:postgresql://127.0.0.1:" + postgres.getPort() + "/fixture_external";
+            try (var context = new SpringApplicationBuilder(GerenciadorApplication.class)
+                    .web(WebApplicationType.NONE)
+                    .run("--GERENCIADOR_DB_URL=" + applicationUrl,
+                         "--GERENCIADOR_DB_USERNAME=fixture_app",
+                         "--GERENCIADOR_DB_PASSWORD=" + syntheticPassword,
+                         "--spring.config.location=classpath:/application.properties")) {
+                var environment = context.getEnvironment();
+                assertEquals(applicationUrl, environment.getProperty("spring.datasource.url"));
+                assertEquals("fixture_app", environment.getProperty("spring.datasource.username"));
+                assertTrue(syntheticPassword.equals(environment.getProperty("spring.datasource.password")),
+                        "The password placeholder must resolve from the synthetic external property");
+                try (Connection connection = context.getBean(DataSource.class).getConnection();
+                     var statement = connection.createStatement()) {
+                    assertEquals(applicationUrl, connection.getMetaData().getURL());
+                    try (var rows = statement.executeQuery("SELECT current_user, current_database()")) {
+                        assertTrue(rows.next());
+                        assertEquals("fixture_app", rows.getString(1));
+                        assertEquals("fixture_external", rows.getString(2));
+                    }
+                    try (var rows = statement.executeQuery("SELECT count(*) FROM flyway_schema_history WHERE version = '1' AND success")) {
+                        assertTrue(rows.next());
+                        assertEquals(1, rows.getInt(1));
+                    }
+                }
+                Cliente fixture = new Cliente();
+                fixture.setNome("External configuration fixture");
+                fixture.setEmail("external@example.invalid");
+                var service = context.getBean(ClienteService.class);
+                var saved = service.save(fixture);
+                assertNotNull(saved.getId());
+                assertEquals(fixture.getEmail(), service.findById(saved.getId()).orElseThrow().getEmail());
+            }
+        }
+    }
 }
