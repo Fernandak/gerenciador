@@ -66,17 +66,45 @@ class PostgreSqlCrudIT {
 
     @Test
     void applicationResolvesExternalDatabaseConfigurationWithoutDatasourceOverrides() throws Exception {
-        // Disposable PostgreSQL only. Its local trust authentication does not prove password enforcement.
+        // Disposable PostgreSQL only; enforce SCRAM for the synthetic application role.
         try (EmbeddedPostgres postgres = EmbeddedPostgres.builder()
-                .setServerConfig("listen_addresses", "127.0.0.1").start()) {
+                .setServerConfig("listen_addresses", "127.0.0.1")
+                .setServerConfig("password_encryption", "scram-sha-256").start()) {
             String adminUrl = "jdbc:postgresql://127.0.0.1:" + postgres.getPort() + "/postgres";
             String syntheticPassword = UUID.randomUUID().toString();
             try (var admin = java.sql.DriverManager.getConnection(adminUrl, "postgres", "");
                  var statement = admin.createStatement()) {
                 statement.execute("CREATE ROLE fixture_app LOGIN PASSWORD '" + syntheticPassword + "'");
                 statement.execute("CREATE DATABASE fixture_external OWNER fixture_app");
+                // The server and its configuration file belong to this disposable fixture.
+                java.nio.file.Path hba;
+                try (var rows = statement.executeQuery("SHOW hba_file")) {
+                    assertTrue(rows.next());
+                    hba = java.nio.file.Path.of(rows.getString(1));
+                }
+                String existingRules = java.nio.file.Files.readString(hba);
+                java.nio.file.Files.writeString(hba,
+                        "host fixture_external fixture_app 127.0.0.1/32 scram-sha-256\n"
+                        + existingRules);
+                try (var rows = statement.executeQuery("SELECT pg_reload_conf()")) {
+                    assertTrue(rows.next());
+                    assertTrue(rows.getBoolean(1));
+                }
             }
             String applicationUrl = "jdbc:postgresql://127.0.0.1:" + postgres.getPort() + "/fixture_external";
+            // Reload is asynchronous. Fail closed unless a fresh incorrect login is rejected
+            // with PostgreSQL's invalid_password SQLSTATE before starting the application.
+            boolean passwordRequired = false;
+            for (int attempt = 0; attempt < 50 && !passwordRequired; attempt++) {
+                try (var ignored = java.sql.DriverManager.getConnection(
+                        applicationUrl, "fixture_app", syntheticPassword + "-incorrect")) {
+                    Thread.sleep(100);
+                } catch (java.sql.SQLException rejected) {
+                    assertEquals("28P01", rejected.getSQLState());
+                    passwordRequired = true;
+                }
+            }
+            assertTrue(passwordRequired, "Disposable PostgreSQL must reject an incorrect password");
             try (var context = new SpringApplicationBuilder(GerenciadorApplication.class)
                     .web(WebApplicationType.NONE)
                     .run("--GERENCIADOR_DB_URL=" + applicationUrl,
