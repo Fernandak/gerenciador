@@ -76,3 +76,16 @@ See [ADR 0001](docs/adr/0001-versioned-database-schema.md) for Flyway adoption, 
 [Arquitetura e validação integrada](docs/architecture.md) · [Baseline MVC](docs/mvc-security-baseline.md). A interface continua anônima, sem autorização por identidade; não expor como serviço de produção.
 
 [Modernização e inventário de dependências](docs/dependency-modernization.md).
+
+
+## Segurança e rotação de credenciais
+
+- As credenciais do banco vêm somente das variáveis
+  `GERENCIADOR_DB_URL`, `GERENCIADOR_DB_USERNAME` e
+  `GERENCIADOR_DB_PASSWORD`, sem valor padrão no código.
+- `.env.example` traz apenas valores sintéticos de exemplo; arquivos
+  `.env` reais ficam fora do Git pelo `.gitignore`.
+- Se uma credencial real já foi exposta em qualquer lugar, trate-a
+  como comprometida: rotacione a senha no PostgreSQL, atualize o
+  ambiente e só então considere o incidente encerrado. Remover do
+  arquivo não apaga o histórico do Git.
